@@ -11,6 +11,7 @@ import java.util.Scanner;
 
 import objects.GameObject;
 import objects.ObjectHandler;
+import objects.Player;
 import states.Game;
 import utils.Colors;
 
@@ -18,10 +19,10 @@ public class Map {
 	
 	private ArrayList<MapSection> sections;
 	private ArrayList<Structure> structures;
-	public static int mapWidth, mapHeight;
-	public static int sectionWidth, sectionHeight;
+	private int mapWidth, mapHeight;
+	private int sectionWidth, sectionHeight;
 	public static final int TILE_SIZE = 48;
-	public static Rectangle mapBounds;
+	private Rectangle mapBounds;
 	
 	public Map() {
 		sections = new ArrayList<MapSection>();
@@ -52,68 +53,114 @@ public class Map {
 		}
 	}
 	
+	// renders a 5x5 window of the map as a mini map
 	public void renderMiniMap(Graphics2D g, ObjectHandler oh) {
-		// top-left corner of mini map
-		int miniStartX = 50;
-		int miniStartY = 170;
-		int scale = 1;
-		
-		if(mapWidth <= 5 && mapHeight <= 5) {
-			scale = 3;
-		} else if(mapWidth <= 10 && mapHeight <= 10) {
-			scale = 2;
-		} else {
-			scale = 1;
-		}
-		
-		// draw background
-		g.setColor(Colors.black);
-		g.fillRect(miniStartX - scale, miniStartY - scale,
-				mapWidth*sectionWidth*scale + scale*2, mapHeight*sectionHeight*scale + scale*2);
-		// draw tiles if section unlocked
-		for(MapSection s : sections) {
-			// draw rectangle over section if locked
-			if(s.isLocked()) {
-				g.setColor(Colors.orange.darker());
-				g.fillRect(miniStartX + s.getX()*sectionWidth*scale, miniStartY + s.getY()*sectionHeight*scale,
-						Map.sectionWidth*scale, Map.sectionHeight*scale);
-				g.setColor(Colors.orange.darker().darker());
-				g.drawRect(miniStartX + s.getX()*sectionWidth*scale, miniStartY + s.getY()*sectionHeight*scale,
-						Map.sectionWidth*scale, Map.sectionHeight*scale);
-			} else { // draw tiles if not locked
-				for(Tile t : s.getTiles()) {
-					g.setColor(t.getColor());
-					int x = t.getBounds().x/Map.TILE_SIZE;
-					int y = t.getBounds().y/Map.TILE_SIZE;
-					g.fillRect(miniStartX + x*scale, miniStartY + y*scale, scale, scale);
-				}
-			}
-			
-			// if debugging, draw section type grid
-			if(Game.debugging) {
-				switch(s.getID()) {
-				case 0:
-					g.setColor(Color.black);
-					break;
-				case 1:
-					g.setColor(Color.red);
-					break;
-				case 2:
-					g.setColor(Color.blue);
-					break;
-				}
-				
-				g.drawRect(miniStartX + s.getX()*sectionWidth*scale, miniStartY + s.getY()*sectionHeight*scale,
-						Map.sectionWidth*scale, Map.sectionHeight*scale);
-			}
-		}
-		
-		// draw objects
-		for(GameObject obj : oh.getObjects()) {
-			g.setColor(obj.getColor());
-			g.fillOval(miniStartX + obj.getCenterX()/Map.TILE_SIZE*scale,
-					miniStartY + obj.getCenterY()/Map.TILE_SIZE*scale, scale*2, scale*2);
-		}
+	    // get player object to center mini map
+	    Player p = null;
+	    for (GameObject o : oh.getObjects()) {
+	        if (o.getID() == 0) {
+	            p = (Player) o;
+	            break;
+	        }
+	    }
+
+	    if (p != null) {
+	        // top-left corner of mini map on screen
+	        int miniStartX = 50;
+	        int miniStartY = 170;
+
+	        int scale = 3;
+
+	        // calculate pixel dimensions of one section and the 5x5 view window
+	        int secPixelW = sectionWidth * scale;
+	        int secPixelH = sectionHeight * scale;
+	        int viewSize = 5;
+	        int viewPixelW = viewSize * secPixelW;
+	        int viewPixelH = viewSize * secPixelH;
+
+	        // find the player's exact position in minimap pixels
+	        int playerMiniX = (p.getCenterX() * scale) / Map.TILE_SIZE;
+	        int playerMiniY = (p.getCenterY() * scale) / Map.TILE_SIZE;
+
+	        // center the 5x5 view window on the player's exact minimap coordinates
+	        int offsetX = playerMiniX - (viewPixelW / 2);
+	        int offsetY = playerMiniY - (viewPixelH / 2);
+
+	        // clamp offset so the camera stops at map edges (handles maps smaller than 5x5 too)
+	        int maxOffsetX = Math.max(0, (mapWidth * secPixelW) - viewPixelW);
+	        int maxOffsetY = Math.max(0, (mapHeight * secPixelH) - viewPixelH);
+	        offsetX = Math.max(0, Math.min(offsetX, maxOffsetX));
+	        offsetY = Math.max(0, Math.min(offsetY, maxOffsetY));
+
+	        // draw background border for the fixed 5x5 window
+	        g.setColor(Colors.black);
+	        g.fillRect(miniStartX - scale, miniStartY - scale, viewPixelW + scale * 2, viewPixelH + scale * 2);
+
+	        // save original clip and transform
+	        java.awt.Shape oldClip = g.getClip();
+	        java.awt.geom.AffineTransform oldTransform = g.getTransform();
+
+	        // restrict all subsequent drawing to the 5x5 minimap box
+	        g.setClip(miniStartX, miniStartY, viewPixelW, viewPixelH);
+
+	        // smoothly translate canvas by the exact pixel offset
+	        g.translate(-offsetX, -offsetY);
+
+	        // determine visible section bounds (pad by 1 section for smooth partial edge rendering)
+	        int minVisibleSecX = (offsetX / secPixelW) - 1;
+	        int maxVisibleSecX = ((offsetX + viewPixelW) / secPixelW) + 1;
+	        int minVisibleSecY = (offsetY / secPixelH) - 1;
+	        int maxVisibleSecY = ((offsetY + viewPixelH) / secPixelH) + 1;
+
+	        // draw tiles if section unlocked
+	        for (MapSection s : sections) {
+	            // optimization: skip sections completely outside the padded visible window
+	            if (s.getX() < minVisibleSecX || s.getX() > maxVisibleSecX ||
+	                s.getY() < minVisibleSecY || s.getY() > maxVisibleSecY) {
+	                continue;
+	            }
+
+	            // draw rectangle over section if locked
+	            if (s.isLocked()) {
+	                g.setColor(Colors.orange.darker());
+	                g.fillRect(miniStartX + s.getX() * secPixelW, miniStartY + s.getY() * secPixelH, secPixelW, secPixelH);
+	                g.setColor(Colors.orange.darker().darker());
+	                g.drawRect(miniStartX + s.getX() * secPixelW, miniStartY + s.getY() * secPixelH, secPixelW, secPixelH);
+	            } else {
+	                // draw tiles if not locked
+	                for (Tile t : s.getTiles()) {
+	                    g.setColor(t.getColor());
+	                    int x = t.getBounds().x / Map.TILE_SIZE;
+	                    int y = t.getBounds().y / Map.TILE_SIZE;
+	                    g.fillRect(miniStartX + x * scale, miniStartY + y * scale, scale, scale);
+	                }
+	            }
+
+	            // if debugging, draw section type grid
+	            if (Game.debugging) {
+	                switch (s.getID()) {
+	                    case 0: g.setColor(Color.black); break;
+	                    case 1: g.setColor(Color.red); break;
+	                    case 2: g.setColor(Color.blue); break;
+	                }
+	                g.drawRect(miniStartX + s.getX() * secPixelW, miniStartY + s.getY() * secPixelH, secPixelW, secPixelH);
+	            }
+	        }
+
+	        // draw objects (centered on their coordinates)
+	        for (GameObject obj : oh.getObjects()) {
+	            g.setColor(obj.getColor());
+	            int objMiniX = (obj.getCenterX() * scale) / Map.TILE_SIZE;
+	            int objMiniY = (obj.getCenterY() * scale) / Map.TILE_SIZE;
+	            g.fillOval(miniStartX + objMiniX - scale, 
+	                       miniStartY + objMiniY - scale, 
+	                       scale * 2, scale * 2);
+	        }
+
+	        // restore original clip and transform
+	        g.setTransform(oldTransform);
+	        g.setClip(oldClip);
+	    }
 	}
 	
 	// method to load map from file
@@ -165,14 +212,14 @@ public class Map {
 			for(int y = 0; y < mapHeight; y++) {
 				for(int x = 0; x < mapWidth; x++) {
 					int index = y*mapWidth + x;
-					MapSection section = new MapSection(ids[index]);
+					MapSection section = new MapSection(ids[index], sectionWidth, sectionHeight);
 					section.setX(x);
 					section.setY(y);
 					section.setLocked(locks[index]);
-					section.setBounds(new Rectangle(x*Map.sectionWidth*Map.TILE_SIZE,
-							y*Map.sectionHeight*Map.TILE_SIZE, sectionWidth*TILE_SIZE, sectionHeight*TILE_SIZE));
-					section.setSpawnBounds(new Rectangle(x*Map.sectionWidth*Map.TILE_SIZE + 10,
-							y*Map.sectionHeight*Map.TILE_SIZE + 10, sectionWidth*TILE_SIZE - 20,
+					section.setBounds(new Rectangle(x*sectionWidth*Map.TILE_SIZE,
+							y*sectionHeight*Map.TILE_SIZE, sectionWidth*TILE_SIZE, sectionHeight*TILE_SIZE));
+					section.setSpawnBounds(new Rectangle(x*sectionWidth*Map.TILE_SIZE + 10,
+							y*sectionHeight*Map.TILE_SIZE + 10, sectionWidth*TILE_SIZE - 20,
 							sectionHeight*TILE_SIZE - 20));
 					sections.add(section);
 				}
@@ -249,10 +296,11 @@ public class Map {
 				// create structure
 				Structure s = null;
 				
+				String houseInt = in.next();
+				
 				switch(type) {
 				case 0: // house
-					// TODO: add interiors to structures
-					s = new House(x, y, width, height, "");
+					s = new House(x, y, width, height, houseInt);
 					break;
 				}
 				
@@ -271,7 +319,7 @@ public class Map {
 									true, null, Colors.orange);
 							break;
 						case 2: // door
-							s.exterior[yy*width + xx] = new Door(tileX, tileY, TILE_SIZE, TILE_SIZE,
+							s.exterior[yy*width + xx] = new Door(s, tileX, tileY, TILE_SIZE, TILE_SIZE,
 									false, null, Colors.yellow);
 							break;
 						case 3: // window
@@ -298,6 +346,26 @@ public class Map {
 	
 	public ArrayList<Structure> getStructures() {
 		return structures;
+	}
+	
+	public int getMapWidth() {
+		return mapWidth;
+	}
+	
+	public int getMapHeight() {
+		return mapHeight;
+	}
+	
+	public int getSectionWidth() {
+		return sectionWidth;
+	}
+	
+	public int getSectionHeight() {
+		return sectionHeight;
+	}
+	
+	public Rectangle getBounds() {
+		return mapBounds;
 	}
 	
 }

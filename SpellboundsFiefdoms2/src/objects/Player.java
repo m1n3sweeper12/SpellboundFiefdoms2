@@ -17,6 +17,7 @@ public class Player extends GameObject {
 	private boolean canMoveSlot, canUseItem; // tracks key press for moving current slot
 	private int power, powerIncTimer; // controls how much a player can use an item
 	private Rectangle roamBoundary;
+	private int gold;
 	
 	public Player(int x, int y) {
 		super(0, x, y, Map.TILE_SIZE, Map.TILE_SIZE, 200, 2, 200);
@@ -29,6 +30,7 @@ public class Player extends GameObject {
 		powerIncTimer = 10;
 		roamBoundary = new Rectangle(getCenterX() - Map.TILE_SIZE, getCenterY() - Map.TILE_SIZE,
 				Map.TILE_SIZE*3, Map.TILE_SIZE*3);
+		gold = 0;
 	}
 	
 	@Override
@@ -164,6 +166,14 @@ public class Player extends GameObject {
 	
 	public Rectangle getRoamBoundary() {
 		return roamBoundary;
+	}
+	
+	public int getGold() {
+		return gold;
+	}
+	
+	public void setGold(int gold) {
+		this.gold = gold;
 	}
 
 }

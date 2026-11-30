@@ -16,6 +16,7 @@ public abstract class GameObject {
 	// 2 -> passive
 	// 3 -> item
 	// 4 -> attack
+	// 5 -> coin
 	protected int id;
 	
 	// tracks object's health

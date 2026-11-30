@@ -28,7 +28,7 @@ public class Game extends State {
 	public static boolean canPause;
 	
 	// map handler instance to load maps
-	private MapHandler mapHandler;
+	private static MapHandler mapHandler;
 	
 	// object handler instance to load objects
 	private static ObjectHandler objectHandler;
@@ -144,6 +144,9 @@ public class Game extends State {
 		}
 		
 		if(p != null) {
+			// render gold
+			g.drawString("Gold: " + p.getGold(), main.getWidth() - 250, 150);
+			
 			// render player inventory
 			// player inventory has 10 slots
 			int startX = main.getWidth()/2 - Map.TILE_SIZE*5; // x position where inventory will start rendering
@@ -226,6 +229,10 @@ public class Game extends State {
 	public static void save() {
 		Time.writeTimeToFile("res/properties/time.txt");
 		objectHandler.savePlayer();
+	}
+	
+	public static void setMap(Map m) {
+		mapHandler.setCurrMap(m);
 	}
 	
 }

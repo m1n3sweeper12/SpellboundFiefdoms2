@@ -11,7 +11,7 @@ public class Camera {
 		this.y = y;
 	}
 	
-	public void tick(GameObject player, int screenWidth, int screenHeight) {
+	public void tick(GameObject player, Map m, int screenWidth, int screenHeight) {
 		x = player.getCenterX() - screenWidth/2;
 		y = player.getCenterY() - screenHeight/2;
 		
@@ -20,16 +20,16 @@ public class Camera {
 			x = 0;
 		}
 		
-		if(x > (Map.mapWidth*Map.sectionWidth*Map.TILE_SIZE - screenWidth)) {
-			x = Map.mapWidth*Map.sectionWidth*Map.TILE_SIZE - screenWidth;
+		if(x > (m.getMapWidth()*m.getSectionWidth()*Map.TILE_SIZE - screenWidth)) {
+			x = m.getMapWidth()*m.getSectionWidth()*Map.TILE_SIZE - screenWidth;
 		}
 		
 		if(y < 0) {
 			y = 0;
 		}
 
-		if(y > (Map.mapHeight*Map.sectionHeight*Map.TILE_SIZE - screenHeight)) {
-			y = Map.mapHeight*Map.sectionHeight*Map.TILE_SIZE - screenHeight;
+		if(y > (m.getMapHeight()*m.getSectionHeight()*Map.TILE_SIZE - screenHeight)) {
+			y = m.getMapHeight()*m.getSectionHeight()*Map.TILE_SIZE - screenHeight;
 		}
 	}
 	

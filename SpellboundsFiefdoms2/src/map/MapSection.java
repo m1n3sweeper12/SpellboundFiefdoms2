@@ -24,14 +24,17 @@ public class MapSection {
 	// 1 -> enemy spawning area
 	// 2 -> market
 	private int id;
+	private int width, height;
 	private boolean active = false;
 	
 	private Random r;
 	private int spawnCooldown;
 	
-	public MapSection(int id) {
+	public MapSection(int id, int width, int height) {
 		tiles = new ArrayList<Tile>();
 		this.id = id;
+		this.width = width;
+		this.height = height;
 		r = new Random();
 		if(id == 1) {
 			spawnCooldown = r.nextInt(250, 500);
@@ -61,12 +64,12 @@ public class MapSection {
 	public void render(Graphics2D g) {
 		if(locked) {
 			g.setColor(Colors.orange.darker());
-			g.fillRect(x*Map.sectionWidth*Map.TILE_SIZE, y*Map.sectionHeight*Map.TILE_SIZE,
-					Map.sectionWidth*Map.TILE_SIZE, Map.sectionHeight*Map.TILE_SIZE);
+			g.fillRect(x*width*Map.TILE_SIZE, y*height*Map.TILE_SIZE,
+					width*Map.TILE_SIZE, height*Map.TILE_SIZE);
 			g.setColor(Colors.orange.darker().darker());
 			g.setStroke(new BasicStroke(5));
-			g.drawRect(x*Map.sectionWidth*Map.TILE_SIZE, y*Map.sectionHeight*Map.TILE_SIZE,
-					Map.sectionWidth*Map.TILE_SIZE, Map.sectionHeight*Map.TILE_SIZE);
+			g.drawRect(x*width*Map.TILE_SIZE, y*height*Map.TILE_SIZE,
+					width*Map.TILE_SIZE, height*Map.TILE_SIZE);
 			g.setStroke(new BasicStroke(1));
 		} else {
 			for(Tile t : tiles) {

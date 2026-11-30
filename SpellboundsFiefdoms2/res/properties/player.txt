@@ -1,5 +1,7 @@
-3426 2590
+416 700
 200
 100
+200
 0
-3450 2614 WandWeapon 1 true Wand
+440 724 WandWeapon 1 true Wand
+382 888 Weapon 1 true Test Weapon

@@ -8,6 +8,7 @@ import java.util.Random;
 import objects.GameObject;
 import objects.ObjectHandler;
 import objects.attacks.Attack;
+import objects.items.Coin;
 import objects.items.Inventory;
 import objects.items.Item;
 import objects.items.Weapon;
@@ -16,6 +17,7 @@ public abstract class Hostile extends GameObject {
 	
 	// array list to store items dropped by enemy
 	protected ArrayList<Item> drops;
+	protected int coinDrops;
 	protected Inventory inventory;
 	protected Item currItem;
 	protected Rectangle roamBoundary;
@@ -41,6 +43,9 @@ public abstract class Hostile extends GameObject {
 		state = "roam";
 		this.minPower = minPower;
 		this.maxPower = maxPower;
+		Random r = new Random();
+		drops = new ArrayList<Item>();
+		coinDrops = r.nextInt(5, 10);
 		//weapon = new Weapon(this, getCenterX(), getCenterY(), 1, false, "EnemyWeapon");
 		//inventory.addItem(weapon);
 	}
@@ -123,6 +128,29 @@ public abstract class Hostile extends GameObject {
 		if(currItem != null) {
 			currItem.setX(getCenterX());
 			currItem.setY(getCenterY());
+		}
+	}
+	
+	public void dropItems() {
+		Random r = new Random();
+		// drop items
+		for(Item i : drops) {
+			int x = r.nextInt(roamBoundary.x, roamBoundary.x + roamBoundary.width);
+			int y = r.nextInt(roamBoundary.y, roamBoundary.y + roamBoundary.height);
+			
+			i.setX(x);
+			i.setY(y);
+			i.setPickedUp(false);
+			ObjectHandler.addItem(i);
+		}
+		
+		// drop coins
+		for(int i = 0; i < coinDrops; i++) {
+			int x = r.nextInt(roamBoundary.x, roamBoundary.x + roamBoundary.width);
+			int y = r.nextInt(roamBoundary.y, roamBoundary.y + roamBoundary.height);
+			
+			Coin c = new Coin(x, y);
+			ObjectHandler.addObject(c);
 		}
 	}
 

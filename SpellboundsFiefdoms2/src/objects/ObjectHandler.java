@@ -19,12 +19,14 @@ import map.Tile;
 import objects.attacks.Attack;
 import objects.hostiles.Hostile;
 import objects.items.Armor;
+import objects.items.Coin;
 import objects.items.Item;
 import objects.items.Material;
 import objects.items.WandWeapon;
 import objects.items.Weapon;
 import objects.passives.NPCTest;
 import objects.passives.Passive;
+import states.Game;
 
 public class ObjectHandler {
 	// variable for size of objects
@@ -68,6 +70,10 @@ public class ObjectHandler {
 		cam = new Camera(0, 0);
 		
 		// TEMP
+		Coin coin = new Coin(1500, 1000);
+		objects.add(coin);
+		
+		// TEMP
 		WandWeapon wand = new WandWeapon(null, 200, 200, true);
 		objects.add(wand);
 		items.add(wand);
@@ -92,7 +98,14 @@ public class ObjectHandler {
 			o.tick();
 			o.objectTick();
 			checkTileCollisions(m, o);
+			
+			// if object is a coin, add 1 to player coin count
+			if(o.getBounds().intersects(player.getBounds()) && o.getID() == 5) {
+				player.setGold(player.getGold() + 1);
+			}
 		}
+		
+		objects.removeIf(o -> o.getBounds().intersects(player.getBounds()) && o.getID() == 5);
 		
 		// activate/deactivate map sections based on player position
 		for(MapSection ms : m.getSections()) {
@@ -139,6 +152,10 @@ public class ObjectHandler {
 				h.setState("roam");
 				h.roam();
 			}
+			
+			if(h.getHP() <= 0) {
+				h.dropItems();
+			}
 		}
 		
 		// remove hostile from hostiles and objects lists if dead
@@ -146,8 +163,8 @@ public class ObjectHandler {
 		objects.removeIf(o -> o.getHP() <= 0 && o.getID() == 1); // don't remove player
 		
 		// remove hostile from hostiles and objects lists if outside of map
-		hostiles.removeIf(h -> !(Map.mapBounds.contains(new Point(h.getCenterX(), h.getCenterY()))));
-		objects.removeIf(o -> !(Map.mapBounds.contains(new Point(o.getCenterX(), o.getCenterY()))));
+		hostiles.removeIf(h -> !(m.getBounds().contains(new Point(h.getCenterX(), h.getCenterY()))));
+		objects.removeIf(o -> !(m.getBounds().contains(new Point(o.getCenterX(), o.getCenterY()))));
 		
 		// remove item from objects and items lists if picked up
 		items.removeIf(i -> i != null && i.isPickedUp());
@@ -178,7 +195,7 @@ public class ObjectHandler {
 		}
 		
 		// update camera position
-		cam.tick(player, Main.screen_width, Main.screen_height);
+		cam.tick(player, m, Main.screen_width, Main.screen_height);
 		
 		// sort objects to layer properly
 		objects.sort(Comparator.comparing(GameObject::getY));
@@ -204,7 +221,7 @@ public class ObjectHandler {
 			player = new Player(x, y);
 			player.setHP(in.nextInt());
 			player.setPower(in.nextInt());
-			
+			player.setGold(in.nextInt());
 			player.setCurrSlot(in.nextInt());
 			
 			// load inventory objects
@@ -266,6 +283,9 @@ public class ObjectHandler {
 		save += player.getHP() + "\n";
 		// add current power
 		save += player.getPower() + "\n";
+		// add gold count
+		save += player.getGold() + "\n";
+		// add current slot
 		save += player.getCurrSlot() + "\n";
 		// add info for each player item
 		for(Item i : player.getInventory().getItems()) {
@@ -337,7 +357,7 @@ public class ObjectHandler {
 				// if tile is a door, 
 				if(t.getType() == 2) {
 					if(o.getID() == 0 && o.getBounds().intersects(t.getBounds())) {
-						System.out.println("TODO: add interiors to structures");
+						Game.setMap(s.getInterior());
 					}
 				}
 				if(t.isSolid()) { // if tile is solid, set positions to edge of tile
@@ -364,6 +384,42 @@ public class ObjectHandler {
 		hostiles.add(e);
 		if(e.getWeapon() != null) {
 			weapons.add(e.getWeapon());
+		}
+	}
+	
+	public static void addItem(Item i) {
+		objects.add(i);
+		items.add(i);
+		switch(i.getType()) {
+		case Weapon:
+			weapons.add((Weapon)i);
+			break;
+		case Armor:
+			break;
+		case Material:
+			break;
+		case WandWeapon:
+			weapons.add((Weapon)(i));
+			break;
+		default:
+			break;
+		}
+	}
+	
+	public static void addObject(GameObject o) {
+		objects.add(o);
+		switch(o.getID()) {
+		case 1:
+			hostiles.add((Hostile)o);
+			break;
+		case 2:
+			passives.add((Passive)o);
+			break;
+		case 3:
+			items.add((Item)o);
+			break;
+		default:
+			break;
 		}
 	}
 	
