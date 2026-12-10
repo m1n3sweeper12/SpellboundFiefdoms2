@@ -1,7 +1,8 @@
-416 700
+3944 3008
 200
 100
-200
-0
-440 724 WandWeapon 1 true Wand
-382 888 Weapon 1 true Test Weapon
+362
+1
+3784 3786 Weapon 1 true Test Weapon
+3968 3032 WandWeapon 1 true Wand
+1702 1386 Weapon 1 true Test Weapon

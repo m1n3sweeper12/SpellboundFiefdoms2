@@ -26,6 +26,7 @@ public class Game extends State {
 	// boolean to track pauses,
 	// removes flickering between Game and Pause states
 	public static boolean canPause;
+	public static boolean drawShopMenu;
 	
 	// map handler instance to load maps
 	private static MapHandler mapHandler;
@@ -224,6 +225,22 @@ public class Game extends State {
 			g.setFont(new Font("Sans Serif", Font.BOLD, 18));
 			g.drawString("DEBUGGING", main.getWidth() - 120, main.getHeight() - 25);
 		}
+		
+		if(drawShopMenu) {
+			drawShopMenu(g);
+		}
+	}
+	
+	private void drawShopMenu(Graphics2D g) {
+		g.setColor(Colors.purple.brighter().brighter());
+		g.fillRect(64, 64, Main.screen_width - 128, Main.screen_height - 128);
+		g.setColor(Colors.purple.darker());
+		g.setStroke(new BasicStroke(5));
+		g.drawRect(64, 64, Main.screen_width - 128, Main.screen_height - 128);
+		g.setFont(new Font("Monospaced", Font.BOLD, 32));
+		g.drawString("Shop", 80, 100);
+		
+		// TODO: add shop item rendering here
 	}
 	
 	public static void save() {

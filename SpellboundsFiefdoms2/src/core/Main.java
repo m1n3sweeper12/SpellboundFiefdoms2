@@ -3,10 +3,10 @@ package core;
 import java.awt.Graphics2D;
 import java.awt.image.BufferStrategy;
 
+import audio.MusicLoader;
 import input.KeyHandler;
 import input.MouseHandler;
 import states.Game;
-import states.STATES;
 import states.Settings;
 import states.StateHandler;
 import utils.Colors;
@@ -56,8 +56,9 @@ public class Main implements Runnable {
 		window.getFrame().addKeyListener(keyHandler);
 		Colors.initColors();
 		stateHandler = new StateHandler(this);
-		// TEMP
-		StateHandler.state = STATES.Game;
+		
+		// start background music
+		MusicLoader.play("res/music/bg.wav", true);
 	}
 	
 	// method to clean up game and

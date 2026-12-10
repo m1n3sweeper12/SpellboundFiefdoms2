@@ -2,18 +2,23 @@ package states;
 
 import java.awt.Font;
 import java.awt.Graphics2D;
+import java.awt.event.MouseEvent;
 
+import audio.MusicLoader;
 import core.Main;
+import input.MouseHandler;
 import ui.Button;
 import utils.Colors;
 
 public class Settings extends State{
 	
-	private Button back;
+	private static Button back, mute;
+	private static boolean canClickMute;
 	
 	// constructor, initializes buttons
 	public Settings(Main main) {
 		super(main);
+		canClickMute = true;
 	}
 	
 	@Override
@@ -21,12 +26,20 @@ public class Settings extends State{
 		back = new Button(10, 10, 150, 50, "Back",
 				Colors.orange, new Font("Monospaced", Font.BOLD, 24));
 		back.addAction(Settings::backPressed);
+		mute = new Button(100, 100, 150, 50, "Mute",
+				Colors.orange, new Font("Monospaced", Font.BOLD, 24));
+		mute.addAction(Settings::mutePressed);
 	}
 
 	@Override
 	public void tick() {
 		// update buttons
 		back.tick();
+		mute.tick();
+		
+		if(!MouseHandler.getButton(MouseEvent.BUTTON1)) {
+			canClickMute = true;
+		}
 	}
 
 	@Override
@@ -41,12 +54,26 @@ public class Settings extends State{
 		
 		// render buttons
 		back.render(g);
+		mute.render(g);
 	}
 	
 	public static void backPressed() {
 		// switch to menu state
 		StateHandler.state = STATES.Menu;
 		save();
+	}
+	
+	public static void mutePressed() {
+		if(canClickMute) {
+			if(MusicLoader.muted) {
+				MusicLoader.unmute();
+				mute.setText("Mute");
+			} else {
+				MusicLoader.mute();
+				mute.setText("Unmute");
+			}
+			canClickMute = false;
+		}
 	}
 	
 	public static void save() {

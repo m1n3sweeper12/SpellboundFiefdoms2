@@ -194,6 +194,14 @@ public class ObjectHandler {
 			}
 		}
 		
+		for(Passive p : passives) {
+			if(p.getBounds().intersects(player.getRoamBoundary())) {
+				p.setInteracting(true);
+			} else {
+				p.setInteracting(false);
+			}
+		}
+		
 		// update camera position
 		cam.tick(player, m, Main.screen_width, Main.screen_height);
 		
@@ -357,7 +365,7 @@ public class ObjectHandler {
 				// if tile is a door, 
 				if(t.getType() == 2) {
 					if(o.getID() == 0 && o.getBounds().intersects(t.getBounds())) {
-						Game.setMap(s.getInterior());
+						//Game.setMap(s.getInterior());
 					}
 				}
 				if(t.isSolid()) { // if tile is solid, set positions to edge of tile
